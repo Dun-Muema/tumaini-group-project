@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "8edf248ef172e7e3922e",
+  "position": {
+    "x": 1278,
+    "y": 225,
+    "z": 26001,
+    "height": 375,
+    "width": 570,
+    "tabOrder": 26001
+  },
+  "visualGroup": {
+    "displayName": "Info panel",
+    "groupMode": "ScaleMode"
+  },
+  "isHidden": true
+}

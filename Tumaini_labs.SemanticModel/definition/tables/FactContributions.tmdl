@@ -1,0 +1,92 @@
+table FactContributions
+	lineageTag: 1bb1926f-9ba4-411f-ae60-1af33b9dadd3
+
+	column Source_file
+		dataType: string
+		lineageTag: 786b69e9-fe11-45bd-af98-26633759b1e4
+		summarizeBy: none
+		sourceColumn: Source_file
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column member_id
+		dataType: string
+		isHidden
+		lineageTag: fafdc0c6-5664-4038-89f2-4eaef0be2d21
+		summarizeBy: none
+		sourceColumn: member_id
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column period
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 82c47245-c662-4f5b-af48-7e0271637374
+		summarizeBy: none
+		sourceColumn: period
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column amount_kes
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 038e123a-f58b-4f49-8438-7dd5843f83d6
+		summarizeBy: sum
+		sourceColumn: amount_kes
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column channel
+		dataType: string
+		lineageTag: 7d8af1ec-be76-40a6-8bcf-ea36ed61080c
+		summarizeBy: none
+		sourceColumn: channel
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column paid_on
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 27c8d717-e71a-4bab-bbb3-67ee8b2dd272
+		summarizeBy: none
+		sourceColumn: paid_on
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition FactContributions = m
+		mode: import
+		queryGroup: Clean
+		source =
+				let
+				    Source = Folder.Files("C:\Users\USER\OneDrive\Desktop\MSc. DSA\Semester 2\BUSINESS INTELLIGENCE\BI AFRESH\Tumaini_Data\Tumaini_Data\04_contributions_folder"),
+				    #"Filtered Hidden Files1" = Table.SelectRows(Source, each [Attributes]?[Hidden]? <> true),
+				    #"Invoke Custom Function1" = Table.AddColumn(#"Filtered Hidden Files1", "Transform File", each #"Transform File"([Content])),
+				    #"Renamed Columns1" = Table.RenameColumns(#"Invoke Custom Function1", {"Name", "Source.Name"}),
+				    #"Removed Other Columns1" = Table.SelectColumns(#"Renamed Columns1", {"Source.Name", "Transform File"}),
+				    #"Expanded Table Column1" = Table.ExpandTableColumn(#"Removed Other Columns1", "Transform File", Table.ColumnNames(#"Transform File"(#"Sample File"))),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Expanded Table Column1",{{"Source.Name", type text}, {"member_id", type text}, {"period", type date}, {"amount_kes", Int64.Type}, {"channel", type text}, {"paid_on", type date}}),
+				    #"Renamed Columns" = Table.RenameColumns(#"Changed Type",{{"Source.Name", "Source_file"}}),
+				    #"Changed Type1" = Table.TransformColumnTypes(#"Renamed Columns",{{"amount_kes", Currency.Type}})
+				in
+				    #"Changed Type1"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

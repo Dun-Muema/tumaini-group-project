@@ -1,0 +1,103 @@
+table DimProviders
+	lineageTag: b8309bb7-ca52-447b-9b1d-417003f4e0f2
+
+	column 'Facility Code'
+		dataType: string
+		lineageTag: 4ff37649-1108-461d-b3ff-c3e6d810b51e
+		summarizeBy: none
+		sourceColumn: Facility Code
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsContracted
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: c0ec7883-861d-4018-b5a9-44f0ba2bf377
+		summarizeBy: none
+		sourceColumn: IsContracted
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Contract Start'
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: aec342be-5610-46bc-99a2-d537b6c73603
+		summarizeBy: none
+		sourceColumn: Contract Start
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Contract End'
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: b6ae960a-69a8-42ac-90f4-b972d8ddf46f
+		summarizeBy: none
+		sourceColumn: Contract End
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Tariff Tier'
+		dataType: string
+		lineageTag: ced8440e-6ee5-4481-abc2-bf909c7026ef
+		summarizeBy: none
+		sourceColumn: Tariff Tier
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Account Manager'
+		dataType: string
+		lineageTag: b374ae44-41a9-438d-bea6-4b2a39179e49
+		summarizeBy: none
+		sourceColumn: Account Manager
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column Notes
+		dataType: string
+		lineageTag: 32f3c854-7193-444c-afa0-b5d07bca1146
+		summarizeBy: none
+		sourceColumn: Notes
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimProviders = m
+		mode: import
+		queryGroup: Clean
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(pSheetCsvUrl),[Delimiter=",", Columns=9, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Replaced Value" = Table.ReplaceValue(#"Promoted Headers","MFL ","",Replacer.ReplaceText,{"Facility Code"}),
+				    #"Uppercased Text" = Table.TransformColumns(#"Replaced Value",{{"Contracted?", Text.Upper, type text}}),
+				    #"Added Conditional Column" = Table.AddColumn(#"Uppercased Text", "IsContracted", each if [#"Contracted?"] = "YES" then true else if [#"Contracted?"] = "Y" then true else if [#"Contracted?"] = "TRUE" then true else false),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Added Conditional Column",{{"IsContracted", type logical}}),
+				    #"Reordered Columns" = Table.ReorderColumns(#"Changed Type",{"Facility Code", "Facility Name", "County", "Contracted?", "IsContracted", "Contract Start", "Contract End", "Tariff Tier", "Account Manager", "Notes"}),
+				    #"Changed Type with Locale" = Table.TransformColumnTypes(#"Reordered Columns", {{"Contract Start", type date}, {"Contract End", type date}}, "en-US"),
+				    #"Replaced Errors" = Table.ReplaceErrorValues(#"Changed Type with Locale", {{"Contract Start", null}, {"Contract End", null}}),
+				    #"Removed Other Columns" = Table.SelectColumns(#"Replaced Errors",{"Facility Code", "IsContracted", "Contract Start", "Contract End", "Tariff Tier", "Account Manager", "Notes"}),
+				    #"Removed Duplicates" = Table.Distinct(#"Removed Other Columns", {"Facility Code"})
+				in
+				    #"Removed Duplicates"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

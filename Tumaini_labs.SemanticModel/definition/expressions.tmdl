@@ -1,0 +1,209 @@
+expression pDataFolder = "C:\Users\USER\OneDrive\Desktop\MSc. DSA\Semester 2\BUSINESS INTELLIGENCE\BI AFRESH\Tumaini_Data\Tumaini_Data" meta [IsParameterQuery=true, Type="Any", IsParameterQueryRequired=false]
+	lineageTag: b0975eca-5321-4944-b71f-d2955f8da117
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Text
+
+	annotation PBI_NavigationStepName = Navigation
+
+expression pSheetCsvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSCRMaEVmEv8V5Fe2nw6AhpQqlHK8R3w1qSYeGzOiJ3rMk0PsmDk3EGF9EmQSWUl59zU-OkRQV2vXIS/pub?output=csv" meta [IsParameterQuery=true, Type="Any", IsParameterQueryRequired=true]
+	lineageTag: 8cc9961d-0610-4714-ad5d-9ff9b1e5b7a0
+	queryGroup: Parameters
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+expression pPgServer = "aws-0-eu-west-1.pooler.supabase.com:5432" meta [IsParameterQuery=true, Type="Any", IsParameterQueryRequired=true]
+	lineageTag: 02414a09-5aa2-45ab-a2aa-8447e7ab1909
+	queryGroup: Parameters
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+expression Parameter1 = #"Sample File" meta [IsParameterQuery=true, BinaryIdentifier=#"Sample File", Type="Binary", IsParameterQueryRequired=true]
+	lineageTag: 58fff4fd-cb0b-4233-a2c5-665101065c67
+	queryGroup: 'Staging\Transform File from 04_contributions_folder\Helper Queries'
+
+	annotation PBI_ResultType = Binary
+
+expression stg_benefits =
+		let
+		    Source = Csv.Document(File.Contents("C:\Users\USER\OneDrive\Desktop\MSc. DSA\Semester 2\BUSINESS INTELLIGENCE\BI AFRESH\Tumaini_Data\Tumaini_Data\01_supabase\benefits.csv"),[Delimiter=",", Columns=4, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+		    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+		    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"benefit_code", type text}, {"benefit_name", type text}, {"annual_limit_kes", Int64.Type}, {"limit_basis", type text}})
+		in
+		    #"Changed Type"
+	lineageTag: 065f8ed5-d0b5-4520-903d-eb21bb36e161
+	queryGroup: Staging
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression stg_claims =
+		let
+		    Source = Csv.Document(File.Contents("C:\Users\USER\OneDrive\Desktop\MSc. DSA\Semester 2\BUSINESS INTELLIGENCE\BI AFRESH\Tumaini_Data\Tumaini_Data\01_supabase\claims.csv"),[Delimiter=",", Columns=13, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+		    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+		    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"claim_id", type text}, {"member_id", type text}, {"facility_code", Int64.Type}, {"benefit_code", type text}, {"diagnosis_group", type text}, {"service_date", type date}, {"submitted_date", type date}, {"paid_date", type date}, {"amount_claimed_kes", Int64.Type}, {"amount_approved_kes", Int64.Type}, {"amount_paid_kes", Int64.Type}, {"status", type text}, {"rejection_reason", type text}}),
+		    #"Filtered Rows" = Table.SelectRows(#"Changed Type", each [service_date] = #date(2023, 1, 1) or [service_date] > #date(2023, 1, 1))
+		in
+		    #"Filtered Rows"
+	lineageTag: a8bc8476-d032-401d-bc85-0f2d793a09f5
+	queryGroup: Staging
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression stg_facilities =
+		let
+		    Source = Csv.Document(File.Contents("C:\Users\USER\OneDrive\Desktop\MSc. DSA\Semester 2\BUSINESS INTELLIGENCE\BI AFRESH\Tumaini_Data\Tumaini_Data\01_supabase\facilities.csv"),[Delimiter=",", Columns=6, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+		    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+		    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"facility_code", Int64.Type}, {"facility_name", type text}, {"county", type text}, {"keph_level", Int64.Type}, {"ownership", type text}, {"beds", Int64.Type}})
+		in
+		    #"Changed Type"
+	lineageTag: 2b282ccb-533c-45ff-9a4c-cbd44ad105d4
+	queryGroup: Staging
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression stg_Members =
+		let
+		    Source = Csv.Document(File.Contents("C:\Users\USER\OneDrive\Desktop\MSc. DSA\Semester 2\BUSINESS INTELLIGENCE\BI AFRESH\Tumaini_Data\Tumaini_Data\01_supabase\members.csv"),[Delimiter=",", Columns=10, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+		    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+		    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"member_id", type text}, {"sex", type text}, {"date_of_birth", type date}, {"county_of_residence", type text}, {"scheme", type text}, {"premium_tier", type text}, {"monthly_premium_kes", Int64.Type}, {"enrolment_date", type date}, {"lapse_date", type date}, {"status", type text}})
+		in
+		    #"Changed Type"
+	lineageTag: 26ec786e-3efb-4c07-a986-e4823a2f2e17
+	queryGroup: Staging
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression 'Sample File' =
+		let
+		    Source = Folder.Files("C:\Users\USER\OneDrive\Desktop\MSc. DSA\Semester 2\BUSINESS INTELLIGENCE\BI AFRESH\Tumaini_Data\Tumaini_Data\04_contributions_folder"),
+		    Navigation1 = Source{0}[Content]
+		in
+		    Navigation1
+	lineageTag: 5285e070-a5d8-48fe-b5a7-2084e173452c
+	queryGroup: 'Staging\Transform File from 04_contributions_folder\Helper Queries'
+
+	annotation PBI_ResultType = Binary
+
+expression 'Transform Sample File' =
+		let
+		    Source = Csv.Document(Parameter1,[Delimiter=",", Columns=5, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+		    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true])
+		in
+		    #"Promoted Headers"
+	lineageTag: 1be3c981-b9eb-4259-bf4e-464030d5833d
+	queryGroup: 'Staging\Transform File from 04_contributions_folder'
+
+	annotation PBI_ResultType = Table
+
+expression 'Transform File' =
+		let
+		    Source = (Parameter1 as binary) => let
+		    Source = Csv.Document(Parameter1,[Delimiter=",", Columns=5, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+		    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true])
+		in
+		    #"Promoted Headers"
+		in
+		    Source
+	mAttributes: [ FunctionQueryBinding = "{""exemplarFormulaName"":""Transform Sample File""}" ]
+	lineageTag: b47c9515-29a0-4457-80f8-3e5f0e95a326
+	queryGroup: 'Staging\Transform File from 04_contributions_folder\Helper Queries'
+
+	annotation PBI_ResultType = Function
+
+expression stg_SHA_Contracted =
+		let
+		    Source = Web.Page(Web.Contents("https://sha.go.ke/contracted-facilities/")),
+		    #"Expanded Data" = Table.ExpandTableColumn(Source, "Data", {"County", "Government of Kenya (GOK)", "Private", "Faith Based Organization", "Non-Government Organization", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6"}, {"Data.County", "Data.Government of Kenya (GOK)", "Data.Private", "Data.Faith Based Organization", "Data.Non-Government Organization", "Data.Level 2", "Data.Level 3", "Data.Level 4", "Data.Level 5", "Data.Level 6"}),
+		    #"Renamed Columns" = Table.RenameColumns(#"Expanded Data",{{"Data.Government of Kenya (GOK)", "FacilityCount"}})
+		in
+		    #"Renamed Columns"
+	lineageTag: 32b12510-b567-49ed-839c-46dd0470d26c
+	queryGroup: Staging
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression CountyLookup =
+		let
+		    Source = stg_Members,
+		    #"Appended Query" = Table.Combine({Source, stg_SHA_Contracted, stg_facilities}),
+		    #"Removed Other Columns" = Table.SelectColumns(#"Appended Query",{"county_of_residence", "county", "Data.County"}),
+		    #"Merged Columns" = Table.CombineColumns(Table.TransformColumnTypes(#"Removed Other Columns", {{"Data.County", type text}}, "en-KE"),{"Data.County", "county_of_residence", "county"},Combiner.CombineTextByDelimiter("", QuoteStyle.None),"Merged"),
+		    #"Renamed Columns" = Table.RenameColumns(#"Merged Columns",{{"Merged", "RawCounty"}}),
+		    #"Removed Duplicates" = Table.Distinct(#"Renamed Columns"),
+		    #"Duplicated Column" = Table.DuplicateColumn(#"Removed Duplicates", "RawCounty", "RawCounty - Copy"),
+		    #"Renamed Columns1" = Table.RenameColumns(#"Duplicated Column",{{"RawCounty - Copy", "CopyKey"}}),
+		    #"Lowercased Text" = Table.TransformColumns(#"Renamed Columns1",{{"CopyKey", Text.Lower, type text}}),
+		    #"Trimmed Text" = Table.TransformColumns(#"Lowercased Text",{{"CopyKey", Text.Trim, type text}}),
+		    #"Replaced Value" = Table.ReplaceValue(#"Trimmed Text",",","",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Replaced Value1" = Table.ReplaceValue(#"Replaced Value","'","",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Replaced Value2" = Table.ReplaceValue(#"Replaced Value1","`","",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Replaced Value3" = Table.ReplaceValue(#"Replaced Value2","-"," ",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Replaced Value4" = Table.ReplaceValue(#"Replaced Value3","_"," ",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Replaced Value5" = Table.ReplaceValue(#"Replaced Value4","/"," ",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Replaced Value6" = Table.ReplaceValue(#"Replaced Value5"," county","",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Trimmed Text1" = Table.TransformColumns(#"Replaced Value6",{{"CopyKey", Text.Trim, type text}}),
+		    #"Replaced Value7" = Table.ReplaceValue(#"Trimmed Text1","nairobi city","nairobi",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Replaced Value8" = Table.ReplaceValue(#"Replaced Value7","w. pokot","west pokot",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Replaced Value9" = Table.ReplaceValue(#"Replaced Value8","eldoret","uasin gishu",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Replaced Value10" = Table.ReplaceValue(#"Replaced Value9","homabay","homa bay",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Replaced Value11" = Table.ReplaceValue(#"Replaced Value10","tharaka","tharaka nithi",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Replaced Value12" = Table.ReplaceValue(#"Replaced Value11","murangâ€™a","muranga",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Replaced Value13" = Table.ReplaceValue(#"Replaced Value12","tharaka nithi nithi","tharaka nithi",Replacer.ReplaceText,{"CopyKey"}),
+		    #"Merged Queries" = Table.NestedJoin(#"Replaced Value13", {"CopyKey"}, DimCounty, {"CopyKey"}, "DimCounty", JoinKind.LeftOuter),
+		    #"Expanded DimCounty" = Table.ExpandTableColumn(#"Merged Queries", "DimCounty", {"County"}, {"County"}),
+		    #"Removed Blank Rows" = Table.SelectRows(#"Expanded DimCounty", each not List.IsEmpty(List.RemoveMatchingItems(Record.FieldValues(_), {"", null})))
+		in
+		    #"Removed Blank Rows"
+	lineageTag: b0583e05-c042-4810-a883-719820380cfe
+	queryGroup: Staging
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression ClaimFences =
+		let
+		    Source = stg_claims,
+		    #"Removed Duplicates" = Table.Distinct(Source, {"claim_id"}),
+		    #"Filtered Rows" = Table.SelectRows(#"Removed Duplicates", each [amount_claimed_kes] > 0),
+		    #"Inserted Base 10 Logarithm" = Table.AddColumn(#"Filtered Rows", "Base-10 Logarithm", each Number.Log10([amount_claimed_kes]), type number),
+		    #"Renamed Columns" = Table.RenameColumns(#"Inserted Base 10 Logarithm",{{"Base-10 Logarithm", "log_amt"}}),
+		    #"Grouped Rows" = Table.Group(#"Renamed Columns", {"benefit_code"}, {{"q1", each List.Percentile([log_amt],0.25), type number}, {"q3", each List.Percentile([log_amt],0.75), type number}})
+		in
+		    #"Grouped Rows"
+	lineageTag: fb034cab-5792-40db-83bc-7172bc1f8832
+	queryGroup: Staging
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression BenefitMap =
+		let
+		    Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i45W8i8tKUgsyUzNK1HSUfIPUIrViVYCssC0Zx5CyhNVyjexJLUoL7OkEijg6xiCIucC1JGYA+S5uPqhSPgXlGQmg2X8A1C1OGcU5edlJiukZBanJhanKuSm54IsdfYIQlHmmptalJ6alwyy1dUXKBcLAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [#"Benefit benefit_code" = _t, benefit_code = _t]),
+		    #"Changed Type" = Table.TransformColumnTypes(Source,{{"Benefit benefit_code", type text}, {"benefit_code", type text}}),
+		    #"Removed Blank Rows" = Table.SelectRows(#"Changed Type", each not List.IsEmpty(List.RemoveMatchingItems(Record.FieldValues(_), {"", null}))),
+		    #"Renamed Columns" = Table.RenameColumns(#"Removed Blank Rows",{{"Benefit benefit_code", "Benefit"}})
+		in
+		    #"Renamed Columns"
+	lineageTag: 8016bd94-931e-4e38-ab10-e6bdde4eeb9f
+	queryGroup: Staging
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
