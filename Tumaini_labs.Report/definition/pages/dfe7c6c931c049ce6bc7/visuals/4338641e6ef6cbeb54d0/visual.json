@@ -1,0 +1,75 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "4338641e6ef6cbeb54d0",
+  "position": {
+    "x": 72,
+    "y": 126,
+    "z": 1000,
+    "height": 260,
+    "width": 858,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Who is Tumaini?",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "20pt",
+                      "color": "#12304a"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Tumaini Health Cover collects member premiums and approves and pays healthcare claims at participating facilities.",
+                    "textStyle": {
+                      "fontSize": "18pt",
+                      "color": "#5b6b79"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "This report follows premiums collected, claims costs and the gap between them. It helps explain how costs vary across counties, benefits and facilities.",
+                    "textStyle": {
+                      "fontSize": "18pt",
+                      "color": "#5b6b79"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

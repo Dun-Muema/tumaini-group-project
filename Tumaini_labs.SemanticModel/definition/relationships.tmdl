@@ -1,0 +1,54 @@
+relationship bf9c7b3f-3a43-207e-b69e-5be52c677409
+	fromColumn: FactClaims.member_id
+	toColumn: DimMembers.member_id
+
+relationship c8d8ec49-625d-2303-953b-6cb790f31587
+	fromColumn: FactClaims.facility_code
+	toColumn: DimFacilities.facility_code
+
+relationship 170ea00a-5552-b8a0-21c3-6d00a4355213
+	fromColumn: FactClaims.facility_code
+	toColumn: DimProviders.'Facility Code'
+
+relationship 9ec3a40b-1946-843d-29b7-a17f3ae9d9f7
+	fromColumn: FactClaims.benefit_code
+	toColumn: DimBenefitLimits.'Benefit Code'
+
+relationship 6f617e1c-de17-b76b-0728-2d13912bf489
+	fromColumn: FactClaims.service_date
+	toColumn: DimDate.Date
+
+relationship 41a17a5a-493c-d6e9-50a8-9fc2e2ec2f11
+	isActive: false
+	fromColumn: FactClaims.submitted_date
+	toColumn: DimDate.Date
+
+relationship bac5a4fc-6a44-2e79-86f6-064ee371ca22
+	isActive: false
+	fromColumn: FactClaims.paid_date
+	toColumn: DimDate.Date
+
+relationship 566d0ed1-0bf5-cf3f-aa34-e8d07a9ac84d
+	fromColumn: FactContributions.member_id
+	toColumn: DimMembers.member_id
+
+relationship c9a18375-9e97-b87e-e90a-560b6948a765
+	fromColumn: FactContributions.paid_on
+	toColumn: DimDate.Date
+
+relationship 1492bbf6-c7a0-112b-6c06-39c9ddf58692
+	fromColumn: FactBudget.benefit_code
+	toColumn: DimBenefitLimits.'Benefit Code'
+
+relationship 06c3d431-6fe3-512d-169c-b6371ecd3b69
+	fromColumn: FactBudget.County
+	toColumn: DimCounty.County
+
+relationship 2c31c4f3-0b91-26d7-9a96-01f0da436457
+	fromColumn: FactBudget.Month
+	toColumn: DimDate.Date
+
+relationship 074b53df-3518-61bd-8bb4-c8597ef1d94c
+	fromColumn: DimMembers.County
+	toColumn: DimCounty.County
+

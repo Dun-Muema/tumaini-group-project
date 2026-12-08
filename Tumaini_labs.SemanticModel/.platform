@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Tumaini_labs"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "1868e511-eb76-4c55-af0e-f4f54aef33cd"
+  }
+}

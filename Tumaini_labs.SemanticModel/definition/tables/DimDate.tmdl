@@ -1,0 +1,95 @@
+table DimDate
+	lineageTag: 42fa95e3-bd10-4c3a-ab66-2d1c4a7a742e
+	dataCategory: Time
+
+	column Date
+		isKey
+		lineageTag: 8432cfc8-6dd4-4786-9238-bac5ded210e0
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Date]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		lineageTag: 309114fe-6557-4b8d-9d09-8d318f467e65
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Year]
+
+		annotation SummarizationSetBy = User
+
+	column Quarter
+		lineageTag: a719f612-5477-431a-a239-b2263036eff1
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Quarter]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month No'
+		lineageTag: 35f3c123-59e2-4145-b951-acc2f4816200
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Month No]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		lineageTag: af474f1c-c765-4079-9549-5007b94fec6b
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month]
+		sortByColumn: 'Month No'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Year Month'
+		lineageTag: 83d819a2-fde3-4283-b54c-090c31ea4b58
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Year Month]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Fiscal Year'
+		lineageTag: 43cb1f6d-2cfb-4119-94d4-6c132cd0d359
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Fiscal Year]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Weekday
+		lineageTag: 00613aed-5c40-474a-97ba-db2ee877b159
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Weekday]
+
+		annotation SummarizationSetBy = Automatic
+
+	hierarchy 'Year Hierarchy'
+		lineageTag: cc7d62d3-b6ce-47a1-abba-38294d8d9e40
+
+		level Year
+			lineageTag: f37233db-6daf-463f-890d-492650fd9541
+			column: Year
+
+		level Quarter
+			lineageTag: 0f499622-7352-4fba-af46-c47f4d8f0327
+			column: Quarter
+
+		level Month
+			lineageTag: 08b4a381-60b7-4d2e-88ab-42da28ddc0e2
+			column: Month
+
+		level Date
+			lineageTag: f53a35b3-a8c5-4044-a059-1b2e182e9796
+			column: Date
+
+	partition DimDate = calculated
+		mode: import
+		source = VAR MinDate = MINX ( { MIN ( FactClaims[service_date] ), MIN ( FactContributions[paid_on] ), MIN ( FactBudget[Month] ) }, [Value] ) VAR MaxDate = MAXX ( { MAX ( FactClaims[service_date] ), MAX ( FactClaims[paid_date] ), MAX ( FactContributions[paid_on] ), MAX ( FactBudget[Month] ) }, [Value] ) RETURN ADDCOLUMNS ( CALENDAR ( DATE ( YEAR ( MinDate ), 1, 1 ), DATE ( YEAR ( MaxDate ), 12, 31 ) ), "Year", YEAR ( [Date] ), "Quarter", "Q" & QUARTER ( [Date] ), "Month No", MONTH ( [Date] ), "Month", FORMAT ( [Date], "MMM" ), "Year Month", FORMAT ( [Date], "YYYY-MM" ), "Fiscal Year", IF ( MONTH ( [Date] ) >= 7, "FY" & YEAR ( [Date] ) & "/" & RIGHT ( YEAR ( [Date] ) + 1, 2 ), "FY" & YEAR ( [Date] ) - 1 & "/" & RIGHT ( YEAR ( [Date] ), 2 ) ), "Weekday", FORMAT ( [Date], "ddd" ) )
+
+	annotation PBI_Id = 8723d45b00d5468493e12fef4afc07ad
+

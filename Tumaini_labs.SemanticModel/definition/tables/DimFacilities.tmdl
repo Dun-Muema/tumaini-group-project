@@ -1,0 +1,84 @@
+table DimFacilities
+	lineageTag: da004e6b-009a-41e5-8c13-97b260c5b9d0
+
+	column facility_code
+		dataType: int64
+		formatString: 0
+		lineageTag: e7ce9b39-702a-4110-830d-9f535e356165
+		summarizeBy: none
+		sourceColumn: facility_code
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column facility_name
+		dataType: string
+		lineageTag: 395f7337-b989-4806-8992-4333aeaac420
+		summarizeBy: none
+		sourceColumn: facility_name
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column keph_level
+		dataType: int64
+		formatString: 0
+		lineageTag: ec53ff50-d922-40be-b46e-41fabcfdc6d9
+		summarizeBy: none
+		sourceColumn: keph_level
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column ownership
+		dataType: string
+		lineageTag: 54ae3955-3c20-492d-a460-287865195eec
+		summarizeBy: none
+		sourceColumn: ownership
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column beds
+		dataType: int64
+		formatString: 0
+		lineageTag: f0929882-453c-4a8c-9ad9-92947d3667cf
+		summarizeBy: none
+		sourceColumn: beds
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column FacilityCounty
+		dataType: string
+		lineageTag: 9b2c2227-bea6-4dd5-a586-b51e156ee02e
+		summarizeBy: none
+		sourceColumn: FacilityCounty
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimFacilities = m
+		mode: import
+		queryGroup: Clean
+		source =
+				let
+				    Source = stg_facilities,
+				    #"Merged Queries" = Table.NestedJoin(Source, {"county"}, CountyLookup, {"RawCounty"}, "CountyLookup", JoinKind.LeftOuter),
+				    #"Expanded CountyLookup" = Table.ExpandTableColumn(#"Merged Queries", "CountyLookup", {"County"}, {"County.1"}),
+				    #"Filtered Rows" = Table.SelectRows(#"Expanded CountyLookup", each true),
+				    #"Removed Columns" = Table.RemoveColumns(#"Filtered Rows",{"county"}),
+				    #"Renamed Columns" = Table.RenameColumns(#"Removed Columns",{{"County.1", "FacilityCounty"}})
+				in
+				    #"Renamed Columns"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
