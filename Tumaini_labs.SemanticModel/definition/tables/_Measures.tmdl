@@ -1,0 +1,103 @@
+table _Measures
+	lineageTag: 11cc633f-52a8-4565-bc3d-d590e0cf7104
+
+	measure 'Claims Count' = COUNTROWS ( FactClaims )
+		formatString: 0
+		displayFolder: Claims
+		lineageTag: d7c251b9-5c4a-447e-ac94-e75693bd8148
+
+	measure 'Claims Approved' = SUM ( FactClaims[amount_approved_kes] )
+		formatString: #,0
+		displayFolder: Claims
+		lineageTag: c51ef521-d8c6-4649-adfd-cfdf78a17a88
+
+	measure 'Claims Paid' = SUM ( FactClaims[amount_paid_kes] )
+		formatString: #,0
+		displayFolder: Claims
+		lineageTag: 49ec1d6b-d434-45ef-85e7-61688b86d035
+
+	measure 'Claims Paid (by paid date)' = CALCULATE ( [Claims Paid], USERELATIONSHIP ( FactClaims[paid_date], DimDate[Date] ) )
+		formatString: #,0
+		displayFolder: Claims
+		lineageTag: bd3185ab-7594-40cd-90be-c3abe54bed17
+
+	measure 'Rejection Rate' = DIVIDE ( CALCULATE ( [Claims Count], FactClaims[status] = "Rejected" ), [Claims Count] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Claims
+		lineageTag: 835021b3-2f73-45dc-8ad6-ecc803270373
+
+	measure 'Avg Turnaround Days' = AVERAGEX ( FILTER ( FactClaims, NOT ISBLANK ( FactClaims[paid_date] ) && FactClaims[dq_issue] = "OK" ), DATEDIFF ( FactClaims[submitted_date], FactClaims[paid_date], DAY ) )
+		formatString: #,0.0
+		displayFolder: Claims
+		lineageTag: f9ffd7e9-4f80-41b0-8bc2-5b1a1b363cee
+
+	measure Premiums = SUM ( FactContributions[amount_kes] )
+		formatString: #,0.00
+		displayFolder: Premiums
+		lineageTag: 81310076-1c43-4ea1-ae9c-7de57df0cb10
+
+	measure 'Member Months' = COUNTROWS ( FactContributions )
+		formatString: 0
+		displayFolder: Premiums
+		lineageTag: 8e2c2ac6-72ee-495b-ba5e-a93bcc08fac3
+
+	measure 'Loss Ratio' = DIVIDE ( [Claims Approved], [Premiums] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: KPIs
+		lineageTag: 1da0a485-e83a-4cda-a358-b4d74f7bc656
+
+	measure PMPM = DIVIDE ( [Claims Approved], [Member Months] )
+		formatString: #,0.00
+		displayFolder: KPIs
+		lineageTag: 2c779390-f691-4301-88fe-c6d8ce7f2864
+
+	measure 'Claims Claimed (clean)' = CALCULATE ( SUM ( FactClaims[amount_claimed_kes] ), FactClaims[dq_issue] = "OK", FactClaims[is_outlier] = FALSE () )
+		formatString: #,0
+		displayFolder: Budget
+		lineageTag: 1845a0cf-dc1a-4637-bb00-299fa560864f
+
+	measure 'Variance to Budget' = [Claims Claimed (clean)] - [Budget]
+		formatString: 0
+		displayFolder: Budget
+		lineageTag: 6826a217-a697-4b61-83e7-966bfbd42703
+
+	measure 'Variance %' = DIVIDE ( [Variance to Budget], [Budget] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Budget
+		lineageTag: 1fcd7cfc-8156-4dff-ac52-7ff3f8bf419e
+
+	measure Budget = SUM ( FactBudget[BudgetKES] )
+		formatString: #,0
+		displayFolder: Budget
+		lineageTag: 38534fec-9afa-440b-bdd3-542c6acccbfd
+
+	measure 'Data As Of' = "Data to " & FORMAT ( MAX ( FactClaims[service_date] ), "MMMM yyyy" )
+		lineageTag: c554be00-9673-479a-a380-f8ae55f71c22
+
+	measure Counties = COUNTROWS(DimCounty)
+		formatString: 0
+		lineageTag: 737c5ec8-a7a7-494b-8e11-bdd733411805
+
+	measure Facilities = COUNTROWS(DimFacilities)
+		formatString: 0
+		lineageTag: f4de9787-0e48-4bc1-8ae7-c7d432166178
+
+	measure 'Exec Subtitle' =
+			
+			SELECTEDVALUE(DimDate[Fiscal Year], "All years")
+			    & " · "
+			    & SELECTEDVALUE(DimCounty[Region], "All regions")
+		lineageTag: e7be877b-50a4-49ef-8295-daa8514e262d
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i44FAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [Column1 = _t]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"Column1", type text}}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Changed Type",{"Column1"})
+				in
+				    #"Removed Columns"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,85 @@
+table FactBudget
+	lineageTag: 30904506-2b6d-4b06-9a1e-3e7188c97b7f
+
+	column Month
+		dataType: dateTime
+		isHidden
+		formatString: Long Date
+		lineageTag: 0d889a4a-c3c0-4fbe-ac69-8611243588a5
+		summarizeBy: none
+		sourceColumn: Month
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column BudgetKES
+		dataType: decimal
+		formatString: #,0
+		lineageTag: 11b7b2e8-59ee-47b9-98e3-b5e7c246a549
+		summarizeBy: sum
+		sourceColumn: BudgetKES
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column benefit_code
+		dataType: string
+		isHidden
+		lineageTag: 750d2518-3e3d-49cc-bd37-fa6b47565a4e
+		summarizeBy: none
+		sourceColumn: benefit_code
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column County
+		dataType: string
+		isHidden
+		lineageTag: 80476a10-6fb1-41b8-b63d-0289f61d2bd1
+		summarizeBy: none
+		sourceColumn: County
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactBudget = m
+		mode: import
+		queryGroup: Clean
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(pDataFolder & "\02_excel\Tumaini_Claims_Budget.xlsx"), null, true),
+				    #"Budget FY2025-26_Sheet" = Source{[Item="Budget FY2025-26",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(#"Budget FY2025-26_Sheet", [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"TUMAINI HEALTH COVER (synthetic data for teaching)", type text}, {"Column2", type text}, {"Column3", type any}, {"Column4", type any}, {"Column5", type any}, {"Column6", type any}, {"Column7", type any}, {"Column8", type any}, {"Column9", type any}, {"Column10", type any}, {"Column11", type any}, {"Column12", type any}, {"Column13", type any}, {"Column14", type any}, {"Column15", type any}, {"Column16", type any}}),
+				    #"Removed Top Rows" = Table.Skip(#"Changed Type",4),
+				    #"Promoted Headers1" = Table.PromoteHeaders(#"Removed Top Rows", [PromoteAllScalars=true]),
+				    #"Changed Type1" = Table.TransformColumnTypes(#"Promoted Headers1",{{"Column1", type text}, {"Column2", type text}, {"Jul-2025", type number}, {"Aug-2025", type number}, {"Sep-2025", type number}, {"Oct-2025", type number}, {"Nov-2025", type number}, {"Dec-2025", type number}, {"Jan-2026", type number}, {"Feb-2026", type number}, {"Mar-2026", type number}, {"Apr-2026", type number}, {"May-2026", type number}, {"Jun-2026", type number}, {"Column15", type number}, {"Column16", type any}}),
+				    #"Renamed Columns" = Table.RenameColumns(#"Changed Type1",{{"Column1", "County"}, {"Column2", "Benefit"}}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Renamed Columns",{"Column15", "Column16"}),
+				    #"Filled Down" = Table.FillDown(#"Removed Columns",{"County"}),
+				    #"Filtered Rows" = Table.SelectRows(#"Filled Down", each ([Benefit] <> null and [Benefit] <> "Subtotal")),
+				    #"Unpivoted Other Columns" = Table.UnpivotOtherColumns(#"Filtered Rows", {"Benefit", "County"}, "Attribute", "Value"),
+				    #"Renamed Columns1" = Table.RenameColumns(#"Unpivoted Other Columns",{{"Attribute", "Month"}, {"Value", "BudgetKES"}}),
+				    #"Changed Type with Locale" = Table.TransformColumnTypes(#"Renamed Columns1", {{"Month", type date}}, "en-US"),
+				    #"Multiplied Column" = Table.TransformColumns(#"Changed Type with Locale", {{"BudgetKES", each _ * 1000, type number}}),
+				    #"Changed Type2" = Table.TransformColumnTypes(#"Multiplied Column",{{"BudgetKES", Currency.Type}}),
+				    #"Merged Queries" = Table.NestedJoin(#"Changed Type2", {"Benefit"}, BenefitMap, {"Benefit"}, "BenefitMap", JoinKind.LeftOuter),
+				    #"Expanded BenefitMap" = Table.ExpandTableColumn(#"Merged Queries", "BenefitMap", {"benefit_code"}, {"benefit_code"}),
+				    #"Merged Queries1" = Table.NestedJoin(#"Expanded BenefitMap", {"County"}, CountyLookup, {"RawCounty"}, "CountyLookup", JoinKind.LeftOuter),
+				    #"Expanded CountyLookup" = Table.ExpandTableColumn(#"Merged Queries1", "CountyLookup", {"County"}, {"County.1"}),
+				    #"Renamed Columns2" = Table.RenameColumns(#"Expanded CountyLookup",{{"County.1", "CountyClean"}}),
+				    #"Removed Columns1" = Table.RemoveColumns(#"Renamed Columns2",{"Benefit", "County"}),
+				    #"Renamed Columns3" = Table.RenameColumns(#"Removed Columns1",{{"CountyClean", "County"}})
+				in
+				    #"Renamed Columns3"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,204 @@
+table FactClaims
+	lineageTag: 92fc1119-946a-451c-b2c5-5e25452a0afc
+
+	column claim_id
+		dataType: string
+		lineageTag: 0c830b70-324b-4cf7-a9df-e1148d490d59
+		summarizeBy: none
+		sourceColumn: claim_id
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column member_id
+		dataType: string
+		lineageTag: fa54f283-5a06-4a07-9799-27fb9c1f8b11
+		summarizeBy: none
+		sourceColumn: member_id
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column facility_code
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 710bb86a-6ad4-4a73-a118-81a967995304
+		summarizeBy: none
+		sourceColumn: facility_code
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column benefit_code
+		dataType: string
+		lineageTag: 9d91e795-f584-4130-b675-84e030f4b9dd
+		summarizeBy: none
+		sourceColumn: benefit_code
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column diagnosis_group
+		dataType: string
+		lineageTag: 6a1e95b7-334a-41f1-a985-8a45eb7b9da3
+		summarizeBy: none
+		sourceColumn: diagnosis_group
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column service_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: bf25ffd1-6eed-4e3a-ad55-c72ae7dc268b
+		summarizeBy: none
+		sourceColumn: service_date
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column submitted_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: e817f30a-787f-43b5-b2e2-38591b19a7f0
+		summarizeBy: none
+		sourceColumn: submitted_date
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column paid_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 2ed37b0b-01c0-41be-b952-79e93347887d
+		summarizeBy: none
+		sourceColumn: paid_date
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column amount_claimed_kes
+		dataType: decimal
+		formatString: #,0
+		lineageTag: 9984a771-e61d-4e44-97bb-1b28bc0f2c9e
+		summarizeBy: sum
+		sourceColumn: amount_claimed_kes
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount_approved_kes
+		dataType: decimal
+		formatString: #,0
+		lineageTag: 5a4c6dab-274b-4cf6-93fd-de896537c089
+		summarizeBy: sum
+		sourceColumn: amount_approved_kes
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount_paid_kes
+		dataType: decimal
+		formatString: #,0
+		lineageTag: ed807a6b-a059-44eb-a27a-2f10f46ff41f
+		summarizeBy: sum
+		sourceColumn: amount_paid_kes
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 1f031260-6a0f-40f1-a6f1-f40ff89c883e
+		summarizeBy: none
+		sourceColumn: status
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column rejection_reason
+		dataType: string
+		lineageTag: b6d971be-fd50-4a34-a77b-471cc8573788
+		summarizeBy: none
+		sourceColumn: rejection_reason
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column dq_issue
+		dataType: string
+		lineageTag: 6eb25e00-938b-4429-974a-e585563d21cd
+		summarizeBy: none
+		sourceColumn: dq_issue
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_outlier
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: caec7297-e1a3-4890-b1e4-5e8998069a55
+		summarizeBy: none
+		sourceColumn: is_outlier
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactClaims = m
+		mode: import
+		queryGroup: Clean
+		source =
+				let
+				    Source = stg_claims,
+				    #"Removed Duplicates" = Table.Distinct(Source, {"claim_id"}),
+				    #"Added Custom" = Table.AddColumn(#"Removed Duplicates", "Pay_days", each [paid_date]-[submitted_date]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Added Custom",{{"Pay_days", Int64.Type}}),
+				    #"Replaced Value" = Table.ReplaceValue(#"Changed Type",null,0,Replacer.ReplaceValue,{"Pay_days"}),
+				    #"Added Conditional Column" = Table.AddColumn(#"Replaced Value", "reason_check", each if [status] = "Rejected" then [rejection_reason] else "n/a"),
+				    #"Replaced Value1" = Table.ReplaceValue(#"Added Conditional Column","","MISSING",Replacer.ReplaceValue,{"reason_check"}),
+				    #"Added Conditional Column1" = Table.AddColumn(#"Replaced Value1", "dq_issue", each if [amount_claimed_kes] < 0 then "Negative Amount" else if [Pay_days] < 0 then "Paid before submitted" else if [reason_check] = "MISSING" then "Rejected, No reason" else "OK"),
+				    #"Removed Columns" = Table.RemoveColumns(#"Added Conditional Column1",{"Pay_days", "reason_check"}),
+				    #"Inserted Base 10 Logarithm" = Table.AddColumn(#"Removed Columns", "Base-10 Logarithm", each Number.Log10([amount_claimed_kes]), type number),
+				    #"Renamed Columns" = Table.RenameColumns(#"Inserted Base 10 Logarithm",{{"Base-10 Logarithm", "log_amt"}}),
+				    #"Merged Queries" = Table.NestedJoin(#"Renamed Columns", {"benefit_code"}, ClaimFences, {"benefit_code"}, "ClaimFences", JoinKind.LeftOuter),
+				    #"Expanded ClaimFences" = Table.ExpandTableColumn(#"Merged Queries", "ClaimFences", {"q1", "q3"}, {"q1", "q3"}),
+				    #"Inserted Subtraction" = Table.AddColumn(#"Expanded ClaimFences", "Subtraction", each [q3] - [q1], type number),
+				    #"Renamed Columns1" = Table.RenameColumns(#"Inserted Subtraction",{{"Subtraction", "IQR"}}),
+				    #"Multiplied Column" = Table.TransformColumns(#"Renamed Columns1", {{"IQR", each _ * 3, type number}}),
+				    #"Inserted Addition" = Table.AddColumn(#"Multiplied Column", "Addition", each [q3] + [IQR], type number),
+				    #"Renamed Columns2" = Table.RenameColumns(#"Inserted Addition",{{"Addition", "upper_fence"}}),
+				    #"Added Conditional Column2" = Table.AddColumn(#"Renamed Columns2", "is_outlier", each if [log_amt] > [upper_fence] then true else false),
+				    #"Changed Type1" = Table.TransformColumnTypes(#"Added Conditional Column2",{{"is_outlier", type logical}}),
+				    #"Removed Columns1" = Table.RemoveColumns(#"Changed Type1",{"log_amt", "q1", "q3", "IQR", "upper_fence"}),
+				    #"Changed Type2" = Table.TransformColumnTypes(#"Removed Columns1",{{"amount_claimed_kes", Currency.Type}, {"amount_approved_kes", Currency.Type}, {"amount_paid_kes", Currency.Type}})
+				in
+				    #"Changed Type2"
+
+	changedProperty = IsHidden
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

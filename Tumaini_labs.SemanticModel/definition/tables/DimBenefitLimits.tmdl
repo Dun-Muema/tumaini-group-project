@@ -1,0 +1,84 @@
+table DimBenefitLimits
+	lineageTag: 0e063209-c707-4826-87bb-0caf76c7a729
+
+	column 'Benefit Code'
+		dataType: string
+		lineageTag: dce60928-322e-4335-81c6-3f8acd3e20b3
+		summarizeBy: none
+		sourceColumn: Benefit Code
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column Benefit
+		dataType: string
+		lineageTag: a39c0e5d-f6e4-41f0-aaf2-e9bcdc6222bf
+		summarizeBy: none
+		sourceColumn: Benefit
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Annual Limit (KES)'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 86da1f7f-724f-44e0-8793-cdbfb8d45024
+		summarizeBy: sum
+		sourceColumn: Annual Limit (KES)
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Limit Basis'
+		dataType: string
+		lineageTag: e998c329-b919-4d2f-b133-0fcdf0ec6b38
+		summarizeBy: none
+		sourceColumn: Limit Basis
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Effective From'
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 717e0b4d-2e09-44b1-9859-a86ba7ba36bb
+		summarizeBy: none
+		sourceColumn: Effective From
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Waiting Period (days)'
+		dataType: int64
+		formatString: 0
+		lineageTag: 88d7fd5a-be6d-4604-9f30-0d93ca0df2fc
+		summarizeBy: sum
+		sourceColumn: Waiting Period (days)
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimBenefitLimits = m
+		mode: import
+		queryGroup: Clean
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\Users\USER\OneDrive\Desktop\MSc. DSA\Semester 2\BUSINESS INTELLIGENCE\BI AFRESH\Tumaini_Data\Tumaini_Data\02_excel\Tumaini_Claims_Budget.xlsx"), null, true),
+				    #"Benefit Limits_Sheet" = Source{[Item="Benefit Limits",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(#"Benefit Limits_Sheet", [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Benefit Code", type text}, {"Benefit", type text}, {"Annual Limit (KES)", Int64.Type}, {"Limit Basis", type text}, {"Effective From", type date}, {"Waiting Period (days)", Int64.Type}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

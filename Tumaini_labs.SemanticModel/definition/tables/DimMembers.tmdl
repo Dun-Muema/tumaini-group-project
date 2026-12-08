@@ -1,0 +1,156 @@
+table DimMembers
+	lineageTag: 5ab26d39-39d6-42d3-a3ff-653d0b80c1a9
+
+	column member_id
+		dataType: string
+		lineageTag: ca875ccf-8c31-4ac6-8ff9-17657dc56725
+		summarizeBy: none
+		sourceColumn: member_id
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column sex
+		dataType: string
+		lineageTag: afc6a21d-405f-45c7-bcff-717b149a6c8e
+		summarizeBy: none
+		sourceColumn: sex
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_of_birth
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 7908bf1f-3c4c-4150-a6d8-318dd63ccc00
+		summarizeBy: none
+		sourceColumn: date_of_birth
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Age
+		dataType: int64
+		formatString: 0
+		lineageTag: c38abff7-60bd-475c-a096-86a3ffd826fe
+		summarizeBy: none
+		sourceColumn: Age
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column AgeBand
+		dataType: string
+		lineageTag: ead6b832-c089-4f18-a88e-41c3c9b6113f
+		summarizeBy: none
+		sourceColumn: AgeBand
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column scheme
+		dataType: string
+		lineageTag: 061034d8-1775-4e34-b7e1-e7acbeaa06df
+		summarizeBy: none
+		sourceColumn: scheme
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column premium_tier
+		dataType: string
+		lineageTag: d4bd78c0-a4b9-4636-a6af-f61f7787c0e9
+		summarizeBy: none
+		sourceColumn: premium_tier
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column monthly_premium_kes
+		dataType: int64
+		formatString: #,0
+		lineageTag: e6ca0f26-2394-4b24-800c-f16107eb3178
+		summarizeBy: none
+		sourceColumn: monthly_premium_kes
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column enrolment_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: a29a8a0d-a1a7-49e1-971b-bf9fcf27bf87
+		summarizeBy: none
+		sourceColumn: enrolment_date
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column lapse_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 13333e80-c3a3-461d-b7da-00b6c7e7bbf5
+		summarizeBy: none
+		sourceColumn: lapse_date
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column status
+		dataType: string
+		lineageTag: d3882866-4383-46dd-b814-cc78d23815e5
+		summarizeBy: none
+		sourceColumn: status
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column County
+		dataType: string
+		lineageTag: f3f40285-3acc-489d-af67-0ffe089e9d92
+		summarizeBy: none
+		sourceColumn: County
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimMembers = m
+		mode: import
+		queryGroup: Clean
+		source =
+				let
+				    Source = stg_Members,
+				    #"Merged Queries" = Table.NestedJoin(Source, {"county_of_residence"}, CountyLookup, {"RawCounty"}, "CountyLookup", JoinKind.LeftOuter),
+				    #"Expanded CountyLookup" = Table.ExpandTableColumn(#"Merged Queries", "CountyLookup", {"County"}, {"County"}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Expanded CountyLookup",{"county_of_residence"}),
+				    #"Inserted Age" = Table.AddColumn(#"Removed Columns", "Age", each Date.From(DateTime.LocalNow()) - [date_of_birth], type duration),
+				    #"Reordered Columns" = Table.ReorderColumns(#"Inserted Age",{"member_id", "sex", "date_of_birth", "Age", "scheme", "premium_tier", "monthly_premium_kes", "enrolment_date", "lapse_date", "status", "County"}),
+				    #"Calculated Total Years" = Table.TransformColumns(#"Reordered Columns",{{"Age", each Duration.TotalDays(_) / 365, type number}}),
+				    #"Rounded Down" = Table.TransformColumns(#"Calculated Total Years",{{"Age", Number.RoundDown, Int64.Type}}),
+				    #"Added Conditional Column" = Table.AddColumn(#"Rounded Down", "AgeBand", each if [Age] < 18 then "0-17" else if [Age] < 35 then "18-34" else if [Age] < 50 then "35-49" else if [Age] < 65 then "60-64" else 65),
+				    #"Reordered Columns1" = Table.ReorderColumns(#"Added Conditional Column",{"member_id", "sex", "date_of_birth", "Age", "AgeBand", "scheme", "premium_tier", "monthly_premium_kes", "enrolment_date", "lapse_date", "status", "County"})
+				in
+				    #"Reordered Columns1"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
